@@ -7,7 +7,7 @@ name = "briefly"
 version = "0.1.0"
 description = "Briefly portfolio intelligence platform: market briefings, portfolio control, and delivery workflows."
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = {text = "Proprietary. All rights reserved."}
 readme = "README.md"
 
 dependencies = [

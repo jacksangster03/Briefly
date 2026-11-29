@@ -1712,6 +1712,8 @@ USD stronger | WTI $101.29 (+0.21%, elevated) | Gold $2,340 (+0.3%)
 
 ---
 
-## License
+## Licence
 
-MIT
+Copyright (c) 2026 Jack Sangster. All rights reserved.
+
+No open-source licence is granted. The source is published for review and portfolio purposes; copying, modifying or redistributing it requires written permission. Third-party dependencies remain under their own licences.
