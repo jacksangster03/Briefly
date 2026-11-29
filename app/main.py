@@ -1782,7 +1782,14 @@ def run_morning_briefing(
                     "Session archive snapshot saved | session=%s date=%s",
                     canonical_session_key, local_now.date(),
                 )
-                pruned = prune_old_snapshots(profile.name, retention_days=retention_days)
+                snapshot_reference = briefing.generated_at
+                if snapshot_reference.tzinfo is None:
+                    snapshot_reference = snapshot_reference.replace(tzinfo=timezone.utc)
+                pruned = prune_old_snapshots(
+                    profile.name,
+                    retention_days=retention_days,
+                    reference_time=snapshot_reference,
+                )
                 if pruned:
                     logger.debug(
                         "Pruned %d old session archive snapshot(s) (retention_days=%d)",

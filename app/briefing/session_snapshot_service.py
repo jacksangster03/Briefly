@@ -304,9 +304,20 @@ def get_session_snapshot(profile_name: str, target_date: date, session_key: str)
     }
 
 
-def prune_old_snapshots(profile_name: str, retention_days: int = 30) -> int:
-    """Delete snapshots older than retention_days. Returns count deleted."""
-    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=retention_days)).date()
+def prune_old_snapshots(
+    profile_name: str,
+    retention_days: int = 30,
+    *,
+    reference_time: datetime | None = None,
+) -> int:
+    """Delete snapshots older than retention_days. Returns count deleted.
+
+    ``reference_time`` anchors the retention window (defaults to now). Callers
+    that have just stored a snapshot pass the briefing's generation time, so a
+    replayed or delayed run cannot prune the snapshot it has just saved.
+    """
+    now = reference_time or datetime.now(timezone.utc)
+    cutoff_date = (now - timedelta(days=retention_days)).date()
     with get_session() as db_sess:
         rows = (
             db_sess.query(SessionArchiveSnapshot)
