@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
@@ -13,6 +13,37 @@ from app.db.models import SessionSendState
 from app.db.session import get_session
 from app.settings import Settings
 from app.web.app import create_web_app
+
+
+# The briefings page filters sessions by the local weekday (weekends show a
+# reduced list), so tests that assert weekday session labels pin the clock.
+_WEEKDAY_NOW = datetime(2026, 11, 25, 9, 0, tzinfo=UTC)  # Wednesday
+_SUNDAY_NOW = datetime(2026, 11, 29, 9, 0, tzinfo=UTC)
+
+
+def _frozen_datetime(fixed: datetime) -> type[datetime]:
+    class _Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed if tz is None else fixed.astimezone(tz)
+
+    return _Frozen
+
+
+@pytest.fixture
+def weekday_clock(monkeypatch):
+    import app.web.app as web_app
+
+    monkeypatch.setattr(web_app, "datetime", _frozen_datetime(_WEEKDAY_NOW))
+    return _WEEKDAY_NOW
+
+
+@pytest.fixture
+def sunday_clock(monkeypatch):
+    import app.web.app as web_app
+
+    monkeypatch.setattr(web_app, "datetime", _frozen_datetime(_SUNDAY_NOW))
+    return _SUNDAY_NOW
 
 
 @pytest.fixture
@@ -113,8 +144,8 @@ def test_briefings_delivery_empty_records_state(client):
     assert "No delivery records for this date." in response.text
 
 
-def test_briefings_delivery_with_records_and_emea_sessions(client):
-    now = datetime.now(timezone.utc)
+def test_briefings_delivery_with_records_and_emea_sessions(client, weekday_clock):
+    now = weekday_clock
     today_local = now.astimezone(ZoneInfo("Europe/Madrid")).date()
     with get_session() as db:
         db.add(
@@ -136,10 +167,13 @@ def test_briefings_delivery_with_records_and_emea_sessions(client):
     assert response.status_code == 200
     assert "Morning Briefing" in response.text
     assert "Europe Midday Check" in response.text
+    assert '<span class="badge off">weekend</span>' not in response.text
     assert "US Pre-Open Setup" in response.text
 
 
-def test_briefings_delivery_supports_alternate_template_sessions(client, monkeypatch):
+def test_briefings_delivery_supports_alternate_template_sessions(
+    client, monkeypatch, weekday_clock
+):
     from app.briefing.session_metadata import SessionMeta
     from datetime import time as _time
 
@@ -161,3 +195,9 @@ def test_routes_still_available(client):
     assert client.get("/ui/settings?profile=default_user").status_code == 200
     assert client.get("/ui/briefing/macro?profile=default_user").status_code == 200
     assert client.get("/ui/briefing/verticals?profile=default_user").status_code == 200
+
+
+def test_briefings_delivery_on_sunday_marks_weekend(client, sunday_clock):
+    response = client.get("/ui/briefing?profile=default_user")
+    assert response.status_code == 200
+    assert '<span class="badge off">weekend</span>' in response.text
