@@ -542,9 +542,9 @@ def create_web_app(settings: Settings | None = None) -> FastAPI:
         normalized_profile = _normalize_profile(profile)
         selected_symbols = [token.strip().upper() for token in symbols.split(",") if token.strip()]
         return templates.TemplateResponse(
+            request,
             "watchlist_chart_explorer.html",
             {
-                "request": request,
                 "profile": normalized_profile,
                 "default_period": period,
                 "default_mode": mode,
@@ -664,9 +664,9 @@ def create_web_app(settings: Settings | None = None) -> FastAPI:
             }
 
         return templates.TemplateResponse(
+            request,
             "macro_dashboard.html",
             {
-                "request": request,
                 "profile": normalized_profile,
                 "payload": payload,
                 "mode": normalized_mode,
