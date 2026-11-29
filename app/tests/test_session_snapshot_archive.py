@@ -275,6 +275,16 @@ class TestPruneOldSnapshots:
         count = prune_old_snapshots("default_user", retention_days=30)
         assert count == 2
 
+    def test_prune_uses_reference_time_when_given(self, isolated_db):
+        snap_date = date(2026, 5, 6)
+        create_session_snapshot(_make_request(local_date=snap_date))
+        reference = datetime(2026, 5, 6, 8, 0, tzinfo=timezone.utc)
+        assert prune_old_snapshots("default_user", retention_days=30, reference_time=reference) == 0
+        assert get_session_snapshot("default_user", snap_date, "morning") is not None
+        later = reference + timedelta(days=31)
+        assert prune_old_snapshots("default_user", retention_days=30, reference_time=later) == 1
+        assert get_session_snapshot("default_user", snap_date, "morning") is None
+
 
 # ---------------------------------------------------------------------------
 # Compact summary builders
