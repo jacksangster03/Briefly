@@ -117,3 +117,25 @@ def test_formatter_renders_analyst_read_and_source_basis():
     rendered = "\n".join(TelegramFormatter("Europe/Paris").format_morning_briefing(briefing))
     assert "ANALYST READ" in rendered
     assert "Source basis:" in rendered
+
+
+def test_morning_briefing_accepts_research_layer_fields():
+    # The generator assigns these after building research events; without the
+    # schema fields, pydantic raised "object has no field" when research was on.
+    briefing = MorningBriefing()
+    briefing.research_events = []
+    briefing.analyst_read_lines = ["- line"]
+    briefing.research_source_basis = "Source basis: test"
+    briefing.research_freshness = {"fresh_through": "08:00"}
+    assert briefing.analyst_read_lines == ["- line"]
+
+
+def test_formatter_labels_analyst_read_for_non_morning_sessions():
+    briefing = MorningBriefing(
+        generated_at=datetime(2026, 6, 18, 12, 0, tzinfo=timezone.utc),  # noqa: UP017
+        session_key="europe_midday",
+        analyst_read_lines=["- <b>ASML</b>: Order update."],
+    )
+    rendered = "\n".join(TelegramFormatter("Europe/Paris").format_morning_briefing(briefing))
+    assert "WHAT CHANGED / ANALYST READ" in rendered
+    assert "ASML" in rendered

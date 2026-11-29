@@ -17,6 +17,7 @@ from app.schemas.events import (
     QuoteData,
     SectorSnapshot,
 )
+from app.schemas.research_event import ResearchEvent
 
 SessionMode = Literal["weekday", "saturday", "sunday"]
 
@@ -77,6 +78,10 @@ class MorningBriefing(BaseModel):
     top_themes: list[NormalisedEvent] = Field(default_factory=list)
     portfolio_focus: list[NormalisedEvent] = Field(default_factory=list)
     applied_news_stack: list[dict[str, object]] = Field(default_factory=list)
+    research_events: list[ResearchEvent] = Field(default_factory=list)
+    analyst_read_lines: list[str] = Field(default_factory=list)
+    research_source_basis: str = ""
+    research_freshness: dict[str, object] = Field(default_factory=dict)
     sector_scan: list[SectorSnapshot] = Field(default_factory=list)
     earnings_calendar: list[EarningsEvent] = Field(default_factory=list)
     earnings_relevance: dict[str, str] = Field(default_factory=dict)
