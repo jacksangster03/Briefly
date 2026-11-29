@@ -265,6 +265,10 @@ class TelegramFormatter:
             basis_lines = [f"- {line}" for line in briefing.data_basis_lines[:5]]
             sections.append("\n".join(["<b>DATA BASIS</b>"] + basis_lines))
 
+        analyst_read = self._format_analyst_read(briefing)
+        if analyst_read:
+            sections.append(analyst_read)
+
         # Rates & Macro Tape: compact header block before macro policy watch
         rates_tape = build_rates_macro_tape(briefing)
         if rates_tape:
@@ -888,6 +892,20 @@ class TelegramFormatter:
 
     def _format_themes(self, themes: list[NormalisedEvent]) -> str:
         return self._format_themes_for_mode(themes, session_mode="weekday")
+
+    def _format_analyst_read(self, briefing: MorningBriefing) -> str:
+        lines_in = [
+            str(line).strip() for line in (briefing.analyst_read_lines or []) if str(line).strip()
+        ]
+        if not lines_in:
+            return ""
+        session_key = (briefing.session_key or "morning").lower()
+        heading = "ANALYST READ" if session_key == "morning" else "WHAT CHANGED / ANALYST READ"
+        lines = [f"<b>{heading}</b>"]
+        lines.extend(lines_in[:6])
+        if briefing.research_source_basis:
+            lines.append(f"<i>{briefing.research_source_basis}</i>")
+        return "\n".join(lines)
 
     def _format_global_news(self, events: list[NormalisedEvent]) -> str:
         if not events:
